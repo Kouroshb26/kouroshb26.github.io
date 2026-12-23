@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take Kourosh on a Date</title>
+<style>
+  :root {
+    --bg: #fff7f0;
+    --ink: #2b1d1a;
+    --muted: #7a6660;
+    --accent: #e4572e;
+    --accent-dark: #c2431f;
+    --accent-soft: #ffe1d6;
+    --card: #ffffff;
+    --line: #f0dcd2;
+    --busy: #f4ecea;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 64px;
+    line-height: 1.5;
+  }
+  h1, h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); }
+  h2 { font-size: 1.6rem; }
+  p.sub { color: var(--muted); margin: 0 0 22px; }
+  .wrap { width: 100%; max-width: 640px; }
+
+  /* Progress */
+  .progress { margin-bottom: 18px; visibility: hidden; }
+  .progress.show { visibility: visible; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+  .progress-label { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 10px 30px rgba(90, 40, 20, .06);
+  }
+  .step { display: none; animation: fadeIn .35s ease; }
+  .step.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Buttons */
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    transition: background .15s, transform .1s, opacity .15s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: var(--accent-soft); color: var(--ink); }
+  .btn.secondary { background: var(--accent-soft); color: var(--ink); }
+  .btn.secondary:hover { background: #ffd0bf; }
+  .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 26px; }
+
+  /* Intro */
+  .intro { text-align: center; }
+  .intro .emoji { font-size: 3.4rem; }
+  .yesno { position: relative; height: 240px; margin-top: 10px; }
+  .yesno .btn { position: absolute; top: 90px; font-size: 1.1rem; padding: 14px 30px; }
+  #yesBtn { left: calc(50% - 130px); }
+  #noBtn { left: calc(50% + 20px); background: #ddd; color: #555; transition: left .22s ease-out, top .22s ease-out; }
+  .tiny { font-size: .8rem; color: var(--muted); }
+
+  /* Form bits */
+  label.field { display: block; font-weight: 600; margin: 16px 0 6px; }
+  input[type=text], select, textarea {
+    width: 100%;
+    font: inherit;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fffdfb;
+    color: var(--ink);
+  }
+  input[type=text]:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  /* Calendar */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head strong { font-size: 1.1rem; }
+  .cal-head button { background: none; border: 1px solid var(--line); border-radius: 10px; width: 38px; height: 38px; font-size: 1.1rem; }
+  .cal-head button:disabled { opacity: .3; cursor: not-allowed; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-dow { text-align: center; font-size: .75rem; color: var(--muted); font-weight: 600; padding-bottom: 4px; }
+  .day {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    font-weight: 600;
+    position: relative;
+  }
+  .day.open:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .day.busy { background: var(--busy); color: #b8a8a3; text-decoration: line-through; }
+  .day.busy::after { content: "😅"; position: absolute; font-size: .65rem; top: 2px; right: 4px; text-decoration: none; }
+  .day.off { background: transparent; border-color: transparent; color: #d8cbc6; cursor: default; }
+  .day.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cal-msg { min-height: 1.5em; margin: 12px 0 0; font-size: .92rem; color: var(--muted); }
+  .legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .legend .l-open::before { background: #fff; border: 1px solid var(--line); }
+  .legend .l-busy::before { background: var(--busy); }
+  .legend .l-sel::before { background: var(--accent); }
+
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 99px;
+    padding: 8px 16px;
+    font-weight: 500;
+    transition: all .15s;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Activity cards */
+  .acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .act {
+    text-align: left;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    transition: all .15s;
+  }
+  .act:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .act.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .act .e { font-size: 1.8rem; display: block; }
+  .act b { display: block; margin-top: 4px; }
+  .act small { color: var(--muted); }
+
+  /* Spice slider */
+  .spice { margin-top: 22px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .spice-label { font-weight: 600; margin-top: 4px; }
+
+  /* Email */
+  .tones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .email {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fffdfb;
+  }
+  .email-row { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .email-row span { color: var(--muted); width: 58px; flex: none; }
+  .email-row input { border: none; padding: 4px 0; background: transparent; font-weight: 600; }
+  .email-row input:focus { outline: none; }
+  .email textarea { border: none; border-radius: 0; min-height: 320px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; line-height: 1.55; }
+  .email textarea:focus { outline: none; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .actions .btn.big { grid-column: 1 / -1; font-size: 1.05rem; padding: 14px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 99px;
+    opacity: 0; transition: all .25s; pointer-events: none; font-size: .92rem;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  footer { margin-top: 26px; font-size: .8rem; color: var(--muted); text-align: center; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 520px) {
+    .card { padding: 20px; }
+    .actions { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<div class="wrap">
+  <div class="progress" id="progress">
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="progress-label" id="progressLabel"></div>
+  </div>
+
+  <div class="card">
+
+    <!-- STEP 0: Intro -->
+    <section class="step active intro" data-step="0">
+      <div class="emoji">💌</div>
+      <h1>So… you want to go on a date with <span class="me-name">Kourosh</span>?</h1>
+      <p class="sub">Excellent taste. This will take about 60 seconds and zero awkwardness.</p>
+      <div class="yesno" id="yesno">
+        <button class="btn" id="yesBtn">Yes! 💖</button>
+        <button class="btn" id="noBtn">No</button>
+      </div>
+      <p class="tiny">No commitment until you hit send. Probably.</p>
+    </section>
+
+    <!-- STEP 1: Who -->
+    <section class="step" data-step="1">
+      <h2>Who dares? 🫡</h2>
+      <p class="sub">First, the formalities.</p>
+      <label class="field" for="nameInput">Your name</label>
+      <input type="text" id="nameInput" placeholder="e.g. Alex" autocomplete="given-name" maxlength="40">
+      <label class="field" for="relSelect">How do we know each other?</label>
+      <select id="relSelect"></select>
+      <div class="nav">
+        <button class="btn ghost" data-back>← Back</button>
+        <button class="btn" id="next1" disabled>Next →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: When -->
+    <section class="step" data-step="2">
+      <h2>Pick a day 📅</h2>
+      <p class="sub">Crossed-out days are taken. Click one anyway to find out why.</p>
+      <div class="cal-head">
+        <button id="prevMonth" aria-label="Previous month">‹</button>
+        <strong id="monthLabel"></strong>
+        <button id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend"><span class="l-open">Free</span><span class="l-busy">Busy</span><span class="l-sel">Your pick</span></div>
+      <p class="cal-msg" id="calMsg"></p>
+      <div id="slotWrap" style="display:none">
+        <label class="field">What time?</label>
+        <div class="slots" id="slots"></div>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" data-back>← Back</button>
+        <button class="btn" id="next2" disabled>Next →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: What -->
+    <section class="step" data-step="3">
+      <h2>Pick the vibe ✨</h2>
+      <p class="sub">Choose wisely. Or don't. Kourosh is easy to please.</p>
+      <div class="acts" id="acts"></div>
+      <div class="nav">
+        <button class="btn ghost" data-back>← Back</button>
+        <button class="btn" id="next3" disabled>Next →</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: Fine print -->
+    <section class="step" data-step="4">
+      <h2>The fine print 📜</h2>
+      <p class="sub">Legally binding*. Pick as many as you like.</p>
+      <div class="slots" id="perks"></div>
+      <div class="spice">
+        <label class="field" for="spice">Dress code 🌶️</label>
+        <input type="range" id="spice" min="1" max="5" value="2">
+        <div class="spice-label" id="spiceLabel"></div>
+      </div>
+      <p class="tiny" style="margin-top:18px">*Not legally binding.</p>
+      <div class="nav">
+        <button class="btn ghost" data-back>← Back</button>
+        <button class="btn" id="next4">Write my email →</button>
+      </div>
+    </section>
+
+    <!-- STEP 5: Email -->
+    <section class="step" data-step="5">
+      <h2>Your email is ready 🎉</h2>
+      <p class="sub">Pick a tone, tweak anything you like, then send it.</p>
+      <div class="tones" id="tones"></div>
+      <div class="email">
+        <div class="email-row"><span>To</span><input type="text" id="toField" readonly></div>
+        <div class="email-row"><span>Subject</span><input type="text" id="subjectField"></div>
+        <textarea id="bodyField" spellcheck="true"></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn big" id="sendBtn">✉️ Open in my email app</button>
+        <button class="btn secondary" id="rerollBtn">🎲 Different jokes</button>
+        <button class="btn secondary" id="copyBtn">📋 Copy email</button>
+        <button class="btn secondary" id="icsBtn">📅 Add to my calendar</button>
+        <button class="btn ghost" data-back>← Change something</button>
+      </div>
+    </section>
+
+  </div>
+  <footer>Made with questionable judgement · <a href="../">Back to the serious website</a></footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG: edit this part
+   ============================================================ */
+const CONFIG = {
+  myName: "Kourosh",
+  myEmail: "your.email@example.com",   // TODO: put your real address here (it will be visible in the page source)
+  daysAhead: 60,                       // how far ahead people can book
+  dateLengthHours: 2,                  // length used for the calendar invite
+
+  // Weekdays you're never free (0 = Sunday ... 6 = Saturday), each with a joke
+  busyWeekdays: {
+    1: "Mondays: emotionally unavailable.",
+  },
+
+  // Specific busy dates (YYYY-MM-DD), each with a joke
+  busyDates: {
+    "2026-12-24": "Christmas Eve. Busy wrapping presents badly.",
+    "2026-12-25": "Christmas. Currently horizontal, full of turkey.",
+    "2026-12-31": "New Year's Eve. Plans to be asleep by 10:30.",
+    "2027-01-01": "Recovering from staying up until 10:30.",
+    "2027-01-08": "At the gym pretending to know what he's doing.",
+    "2027-01-14": "Hosting a very serious board game night. Stakes are high.",
+    "2027-01-21": "Dentist. Will be flossing aggressively all week.",
+    "2027-01-29": "Watching a 3-hour video on how bridges work.",
+    "2027-02-05": "Sorry, assembling IKEA furniture. Pray for him.",
+  },
+
+  // Time options shown after picking a day
+  slots: {
+    weekday: ["6:00 PM", "7:30 PM"],
+    weekend: ["11:00 AM", "2:00 PM", "6:00 PM", "7:30 PM"],
+  },
+};
+
+/* ============================================================
+   Content
+   ============================================================ */
+const RELATIONS = [
+  { label: "We just met", line: "We just met, and I'm making a bold move." },
+  { label: "I found your website", line: "I found your website, and frankly it worked." },
+  { label: "Mutual friends", line: "Our mutual friends have been hinting for weeks, so here we are." },
+  { label: "We've been friends for years", line: "We've been friends for years. It was time someone filled out the form." },
+  { label: "We're already dating, just click the button", line: "We are literally already dating. I just wanted to use the website." },
+  { label: "It's complicated", line: "It's complicated. Let's discuss over snacks." },
+];
+
+const ACTIVITIES = [
+  { id: "coffee",   e: "☕", label: "Coffee",              desc: "Low stakes, high caffeine",     phrase: "grab coffee" },
+  { id: "dinner",   e: "🍜", label: "Dinner",              desc: "Food is a love language",       phrase: "get dinner" },
+  { id: "active",   e: "🎳", label: "Something active",    desc: "Bowling, climbing, mini golf",  phrase: "do something active (bowling? climbing? extremely competitive mini golf?)" },
+  { id: "museum",   e: "🎨", label: "Museum / gallery",    desc: "Nod thoughtfully at art",       phrase: "wander a museum and nod thoughtfully at art we don't understand" },
+  { id: "walk",     e: "🌳", label: "A long walk",         desc: "Cheap, cheerful, scenic",       phrase: "go for a long walk and talk about everything" },
+  { id: "debug",    e: "💻", label: "Watch Kourosh debug", desc: "Thrilling. Truly.",             phrase: "watch you debug code for two hours (I hear it's thrilling)" },
+  { id: "surprise", e: "🎲", label: "Surprise me",         desc: "You plan it. No pressure.",     phrase: "do something YOU plan (no pressure, but make it good)" },
+];
+
+const PERKS = [
+  { id: "snacks",  label: "🍫 I'm bringing snacks",           line: "I will be bringing snacks." },
+  { id: "music",   label: "🎧 I will judge your music taste", line: "I reserve the right to judge your music taste." },
+  { id: "dessert", label: "🍰 Dessert is mandatory",          line: "Dessert is non-negotiable." },
+  { id: "phones",  label: "📵 Phones away",                   line: "Phones stay away (except for photos of food)." },
+  { id: "puns",    label: "🥁 Puns encouraged",               line: "Puns are encouraged. Groaning is mandatory." },
+  { id: "pay",     label: "💸 I'm paying",                    line: "I'm paying. Do not fight me on this." },
+  { id: "split",   label: "🤝 We split it",                   line: "We split the bill like the modern adults we are." },
+];
+
+const SPICE = [
+  null,
+  "Chill hang. Hoodie acceptable.",
+  "Casual. Real pants required.",
+  "Smart casual. A shirt with buttons.",
+  "Dressy. I'm ironing something.",
+  "Black tie. Fancy outfit, possibly a monocle.",
+];
+
+const PROGRESS = [
+  "",
+  "Step 1 of 5: introductions are in order",
+  "Step 2 of 5: things are getting serious",
+  "Step 3 of 5: the important decisions",
+  "Step 4 of 5: legally binding fine print",
+  "Step 5 of 5: hit send, coward (affectionately)",
+];
+
+const NO_TEXTS = ["No", "Are you sure?", "Really?", "Can't catch me", "Think again", "Just click yes", "Fine, Yes 😏"];
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const $ = (s) => document.querySelector(s);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const rand = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const pad = (n) => String(n).padStart(2, "0");
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+const fmtDate = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ============================================================
+   State and navigation
+   ============================================================ */
+const state = {
+  step: 0,
+  name: "",
+  rel: RELATIONS[0],
+  date: null,
+  time: null,
+  act: null,
+  perks: new Set(),
+  spice: 2,
+  tone: "corporate",
+};
+
+function go(step) {
+  state.step = step;
+  document.querySelectorAll(".step").forEach((s) => s.classList.toggle("active", +s.dataset.step === step));
+  $("#progress").classList.toggle("show", step > 0);
+  $("#barFill").style.width = `${(step / 5) * 100}%`;
+  $("#progressLabel").textContent = PROGRESS[step];
+  if (step === 1) $("#nameInput").focus();
+  if (step === 5) { generate(); confetti(); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => go(state.step - 1)));
+document.querySelectorAll(".me-name").forEach((el) => (el.textContent = CONFIG.myName));
+document.title = `Take ${CONFIG.myName} on a Date`;
+
+/* ---------- Step 0: runaway No button ---------- */
+let noCount = 0;
+const noBtn = $("#noBtn");
+const MIN_JUMP = 180;   // the No button always lands at least this many px from the cursor
+const SCARE_DIST = 70;  // it starts running when the cursor gets this close to its edge
+let lastDodge = 0;
+
+function dodge(px, py) {
+  if (noCount >= NO_TEXTS.length - 1) return;
+  const now = Date.now();
+  if (now - lastDodge < 250) return; // let the slide animation finish
+  lastDodge = now;
+  noCount++;
+  noBtn.textContent = NO_TEXTS[noCount];
+
+  const box = $("#yesno").getBoundingClientRect();
+  const yes = $("#yesBtn").getBoundingClientRect();
+  const w = noBtn.offsetWidth, h = noBtn.offsetHeight;
+  const maxX = Math.max(0, box.width - w), maxY = Math.max(0, box.height - h);
+  // cursor position relative to the play area (fall back to the button's centre)
+  const cur = noBtn.getBoundingClientRect();
+  const cx = (px ?? cur.left + cur.width / 2) - box.left;
+  const cy = (py ?? cur.top + cur.height / 2) - box.top;
+
+  // try lots of random spots; keep the farthest one that doesn't cover the Yes button
+  let best = null, bestDist = -1;
+  for (let i = 0; i < 40; i++) {
+    const x = rand(0, maxX), y = rand(0, maxY);
+    const overlapsYes = x < yes.right - box.left + 12 && x + w > yes.left - box.left - 12 &&
+                        y < yes.bottom - box.top + 12 && y + h > yes.top - box.top - 12;
+    if (overlapsYes) continue;
+    const dist = Math.hypot(x + w / 2 - cx, y + h / 2 - cy);
+    if (dist > bestDist) { best = [x, y]; bestDist = dist; }
+    if (dist >= MIN_JUMP * 1.5) break; // good enough, keep it a bit random
+  }
+  if (best) {
+    noBtn.style.left = `${best[0]}px`;
+    noBtn.style.top = `${best[1]}px`;
+  }
+  if (noCount === NO_TEXTS.length - 1) {
+    noBtn.style.background = "var(--accent)";
+    noBtn.style.color = "#fff";
+  }
+}
+
+// run away as soon as the cursor gets close, not just when it touches
+document.addEventListener("mousemove", (e) => {
+  if (state.step !== 0 || noCount >= NO_TEXTS.length - 1) return;
+  const r = noBtn.getBoundingClientRect();
+  const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+  const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+  if (Math.hypot(dx, dy) < SCARE_DIST) dodge(e.clientX, e.clientY);
+});
+noBtn.addEventListener("mouseenter", (e) => dodge(e.clientX, e.clientY));
+noBtn.addEventListener("touchstart", (e) => {
+  if (noCount < NO_TEXTS.length - 1) { e.preventDefault(); dodge(e.touches[0].clientX, e.touches[0].clientY); }
+}, { passive: false });
+noBtn.addEventListener("click", (e) => { if (noCount >= NO_TEXTS.length - 1) go(1); else dodge(e.clientX, e.clientY); });
+$("#yesBtn").addEventListener("click", () => go(1));
+
+/* ---------- Step 1: name ---------- */
+const relSelect = $("#relSelect");
+RELATIONS.forEach((r, i) => relSelect.add(new Option(r.label, i)));
+$("#nameInput").addEventListener("input", (e) => {
+  state.name = e.target.value.trim();
+  $("#next1").disabled = !state.name;
+});
+$("#nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && state.name) go(2); });
+relSelect.addEventListener("change", () => (state.rel = RELATIONS[relSelect.value]));
+$("#next1").addEventListener("click", () => go(2));
+
+/* ---------- Step 2: calendar ---------- */
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const maxDate = new Date(today); maxDate.setDate(maxDate.getDate() + CONFIG.daysAhead);
+let viewMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+function busyReason(d) {
+  return CONFIG.busyDates[keyOf(d)] || CONFIG.busyWeekdays[d.getDay()] || null;
+}
+
+function renderCal() {
+  const grid = $("#calGrid");
+  grid.innerHTML = "";
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => {
+    const el = document.createElement("div");
+    el.className = "cal-dow";
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+  $("#monthLabel").textContent = viewMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < first; i++) grid.appendChild(document.createElement("div"));
+
+  for (let n = 1; n <= days; n++) {
+    const d = new Date(y, m, n);
+    const btn = document.createElement("button");
+    btn.className = "day";
+    btn.textContent = n;
+    const reason = busyReason(d);
+    if (d < today || d > maxDate) {
+      btn.classList.add("off");
+      btn.disabled = true;
+    } else if (reason) {
+      btn.classList.add("busy");
+      btn.title = reason;
+      btn.addEventListener("click", () => { $("#calMsg").textContent = `🙅 ${fmtDate(d)}: ${reason}`; });
+    } else {
+      btn.classList.add("open");
+      if (state.date && keyOf(state.date) === keyOf(d)) btn.classList.add("selected");
+      btn.addEventListener("click", () => selectDate(d));
+    }
+    grid.appendChild(btn);
+  }
+
+  $("#prevMonth").disabled = viewMonth <= new Date(today.getFullYear(), today.getMonth(), 1);
+  $("#nextMonth").disabled = new Date(y, m + 1, 1) > maxDate;
+}
+
+function selectDate(d) {
+  state.date = d;
+  state.time = null;
+  $("#calMsg").textContent = `✅ ${fmtDate(d)}. Great choice. ${pick(["Kourosh is free!", "The stars align.", "Clearing the schedule as we speak.", "Excellent day for it."])}`;
+  renderCal();
+  const slots = $("#slots");
+  slots.innerHTML = "";
+  (isWeekend(d) ? CONFIG.slots.weekend : CONFIG.slots.weekday).forEach((t) => {
+    const c = document.createElement("button");
+    c.className = "chip";
+    c.textContent = t;
+    c.addEventListener("click", () => {
+      state.time = t;
+      slots.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+      $("#next2").disabled = false;
+    });
+    slots.appendChild(c);
+  });
+  $("#slotWrap").style.display = "block";
+  $("#next2").disabled = true;
+}
+
+$("#prevMonth").addEventListener("click", () => { viewMonth.setMonth(viewMonth.getMonth() - 1); renderCal(); });
+$("#nextMonth").addEventListener("click", () => { viewMonth.setMonth(viewMonth.getMonth() + 1); renderCal(); });
+$("#next2").addEventListener("click", () => go(3));
+renderCal();
+
+/* ---------- Step 3: activity ---------- */
+ACTIVITIES.forEach((a) => {
+  const b = document.createElement("button");
+  b.className = "act";
+  b.innerHTML = `<span class="e">${a.e}</span><b></b><small></small>`;
+  b.querySelector("b").textContent = a.label.replace("Kourosh", CONFIG.myName);
+  b.querySelector("small").textContent = a.desc;
+  b.addEventListener("click", () => {
+    state.act = a;
+    document.querySelectorAll(".act").forEach((x) => x.classList.toggle("on", x === b));
+    $("#next3").disabled = false;
+  });
+  $("#acts").appendChild(b);
+});
+$("#next3").addEventListener("click", () => go(4));
+
+/* ---------- Step 4: fine print ---------- */
+PERKS.forEach((p) => {
+  const c = document.createElement("button");
+  c.className = "chip";
+  c.textContent = p.label;
+  c.addEventListener("click", () => {
+    if (state.perks.has(p.id)) state.perks.delete(p.id); else state.perks.add(p.id);
+    // paying and splitting can't both be true
+    if (p.id === "pay" && state.perks.has("pay")) state.perks.delete("split");
+    if (p.id === "split" && state.perks.has("split")) state.perks.delete("pay");
+    document.querySelectorAll("#perks .chip").forEach((x, i) => x.classList.toggle("on", state.perks.has(PERKS[i].id)));
+  });
+  $("#perks").appendChild(c);
+});
+const spice = $("#spice");
+const updateSpice = () => {
+  state.spice = +spice.value;
+  $("#spiceLabel").textContent = `${"🌶️".repeat(state.spice)}  ${SPICE[state.spice]}`;
+};
+spice.addEventListener("input", updateSpice);
+updateSpice();
+$("#next4").addEventListener("click", () => go(5));
+
+/* ============================================================
+   Email templates
+   ============================================================ */
+const TONES = {
+  corporate: {
+    label: "💼 Corporate",
+    make(d) {
+      const subject = pick([
+        `URGENT: Date Proposal #${rand(1000, 9999)}`,
+        `Meeting Invite: Q1 Vibes Sync`,
+        `Formal Request for Your Company${d.hasSnacks ? " (Snacks Included)" : ""}`,
+        `Re: Re: Re: Fwd: us hanging out`,
+      ]);
+      const body =
+`Dear ${d.me},
+
+${pick(["Per my last email (there was no last email),", "I hope this email finds you well and hungry.", "Circling back on a topic we have never discussed,"])} I'd like to schedule a ${d.hours}-hour synergy session on ${d.dateStr} at ${d.time} to ${d.act.phrase}.
+
+Background: ${d.rel.line}
+
+Action items:
+${d.bullets}
+- Dress code: ${d.spice}
+
+Please confirm at your earliest convenience. ${pick(["Let's take this offline.", "Happy to hop on a call to align.", "Looping in: nobody. This one is just us.", "Let's touch base. Not literally. Yet."])}
+
+Best regards,
+${d.name}
+${pick(["Chief Date Officer", "VP of Good Times", "Head of Snack Operations", "Senior Fun Consultant"])}`;
+      return { subject, body };
+    },
+  },
+
+  royal: {
+    label: "👑 Royal decree",
+    make(d) {
+      const subject = pick([
+        `A Royal Decree Concerning ${d.dateStr}`,
+        `Hear Ye, Hear Ye: Thou Art Summoned`,
+        `By Order of ${d.name}, Ruler of This Inbox`,
+      ]);
+      const body =
+`Hear ye, hear ye, Sir ${d.me} of the Internet!
+
+By royal decree, thou art hereby summoned on ${d.dateStr} at the hour of ${d.time} to ${d.act.phrase}.
+
+Let it be known throughout the land: ${d.rel.line}
+
+The royal terms are as follows:
+${d.bullets}
+- Attire: ${d.spice}
+
+Failure to attend shall result in ${pick(["mild disappointment throughout the realm", "a strongly worded scroll", "the court jester being very sad"])}.
+
+Sealed with wax (metaphorically),
+${d.name}, ${pick(["Duke of Good Vibes", "Keeper of the Snacks", "Sovereign of Scheduling", "First of Their Name"])}`;
+      return { subject, body };
+    },
+  },
+
+  spy: {
+    label: "🕵️ Secret mission",
+    make(d) {
+      const op = pick(["Midnight Croissant", "Velvet Spoon", "Blue Pancake", "Golden Dumpling", "Silent Latte"]);
+      const subject = pick([
+        `CLASSIFIED: Operation ${op}`,
+        `Your mission, should you choose to accept it`,
+        `[TOP SECRET] Do not forward`,
+      ]);
+      const body =
+`Agent ${d.me},
+
+This message will self-destruct in 5 seconds. (It won't. Email doesn't support that.)
+
+OPERATION: ${op}
+OBJECTIVE: ${d.act.phrase}
+DATE: ${d.dateStr}
+TIME: ${d.time} sharp
+COVER STORY: ${d.rel.line}
+DISGUISE: ${d.spice}
+
+Mission parameters:
+${d.bullets}
+
+Reply "the eagle has landed" to confirm. Or just "yes". "Yes" also works.
+
+Burn after reading,
+Agent ${d.name}`;
+      return { subject, body };
+    },
+  },
+
+  news: {
+    label: "📰 Breaking news",
+    make(d) {
+      const subject = pick([
+        `BREAKING: Local Person Asks ${d.me} Out`,
+        `Exclusive: Sources Confirm Date on ${d.dateStr}`,
+        `Developing Story: ${d.act.label} Plans Emerge`,
+      ]);
+      const body =
+`BREAKING NEWS
+
+In a stunning development, local resident ${d.name} has formally requested the company of ${d.me} on ${d.dateStr} at ${d.time} to ${d.act.phrase}.
+
+"${pick(["Honestly, I just think it'd be fun,", "I've thought about this for an unreasonable amount of time,", "I filled out a whole website for this,"])}" ${d.name} told reporters.
+
+Background: ${d.rel.line}
+
+Insiders report the following conditions:
+${d.bullets}
+
+Fashion analysts predict a dress code of "${d.spice}"
+
+Experts agree the only reasonable response is "yes." More at 11.
+
+Reporting live,
+${d.name}`;
+      return { subject, body };
+    },
+  },
+};
+
+function emailData() {
+  const perks = PERKS.filter((p) => state.perks.has(p.id));
+  return {
+    me: CONFIG.myName,
+    name: state.name || "A mysterious stranger",
+    rel: state.rel,
+    dateStr: fmtDate(state.date),
+    time: state.time,
+    act: state.act,
+    hours: CONFIG.dateLengthHours,
+    spice: SPICE[state.spice],
+    hasSnacks: state.perks.has("snacks"),
+    bullets: perks.length ? perks.map((p) => `- ${p.line}`).join("\n") : "- None. I'm keeping it mysterious.",
+  };
+}
+
+function generate() {
+  const { subject, body } = TONES[state.tone].make(emailData());
+  $("#toField").value = CONFIG.myEmail;
+  $("#subjectField").value = subject;
+  $("#bodyField").value = body;
+}
+
+Object.entries(TONES).forEach(([id, t]) => {
+  const c = document.createElement("button");
+  c.className = "chip" + (id === state.tone ? " on" : "");
+  c.textContent = t.label;
+  c.addEventListener("click", () => {
+    state.tone = id;
+    document.querySelectorAll("#tones .chip").forEach((x) => x.classList.toggle("on", x === c));
+    generate();
+  });
+  $("#tones").appendChild(c);
+});
+
+$("#rerollBtn").addEventListener("click", () => { generate(); toast("🎲 Fresh jokes, same date"); });
+
+$("#sendBtn").addEventListener("click", () => {
+  const url = `mailto:${CONFIG.myEmail}?subject=${encodeURIComponent($("#subjectField").value)}&body=${encodeURIComponent($("#bodyField").value)}`;
+  window.location.href = url;
+  confetti();
+  toast("Opening your email app… now hit send!");
+});
+
+$("#copyBtn").addEventListener("click", async () => {
+  const text = `To: ${CONFIG.myEmail}\nSubject: ${$("#subjectField").value}\n\n${$("#bodyField").value}`;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast(`📋 Copied! Paste it into an email to ${CONFIG.myEmail}`);
+});
+
+/* ---------- .ics calendar invite ---------- */
+function parseTime(t) {
+  const [, h, m, ap] = t.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  let hh = +h % 12;
+  if (ap.toUpperCase() === "PM") hh += 12;
+  return [hh, +m];
+}
+const icsStamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+const icsEscape = (s) => s.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+
+$("#icsBtn").addEventListener("click", () => {
+  const [h, m] = parseTime(state.time);
+  const start = new Date(state.date); start.setHours(h, m, 0, 0);
+  const end = new Date(start); end.setHours(end.getHours() + CONFIG.dateLengthHours);
+  const now = new Date();
+  const utc = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//date-planner//EN",
+    "BEGIN:VEVENT",
+    `UID:${Date.now()}@date-planner`,
+    `DTSTAMP:${utc}`,
+    `DTSTART:${icsStamp(start)}`,
+    `DTEND:${icsStamp(end)}`,
+    `SUMMARY:${icsEscape(`${state.act.e} ${state.name} + ${CONFIG.myName}: ${state.act.label}`)}`,
+    `DESCRIPTION:${icsEscape($("#bodyField").value)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "date.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("📅 Invite downloaded");
+});
+
+/* ============================================================
+   Confetti
+   ============================================================ */
+function confetti() {
+  const cv = $("#confetti");
+  const ctx = cv.getContext("2d");
+  cv.width = innerWidth;
+  cv.height = innerHeight;
+  const colors = ["#e4572e", "#ffb4a2", "#ffd166", "#06d6a0", "#118ab2", "#ef476f"];
+  const parts = Array.from({ length: 160 }, () => ({
+    x: cv.width / 2 + (Math.random() - 0.5) * 200,
+    y: cv.height / 3,
+    vx: (Math.random() - 0.5) * 14,
+    vy: Math.random() * -14 - 4,
+    s: Math.random() * 6 + 4,
+    r: Math.random() * Math.PI,
+    vr: (Math.random() - 0.5) * 0.3,
+    c: pick(colors),
+  }));
+  const startT = performance.now();
+  (function frame(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach((p) => {
+      p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      ctx.restore();
+    });
+    if (t - startT < 3000) requestAnimationFrame(frame);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(startT);
+}
+</script>
+</body>
+</html>
