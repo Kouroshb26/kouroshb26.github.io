@@ -444,7 +444,6 @@ document.title = `Take ${CONFIG.myName} on a Date`;
 let noCount = 0;
 const noBtn = $("#noBtn");
 const MIN_JUMP = 180;   // the No button always lands at least this many px from the cursor
-const SCARE_DIST = 70;  // it starts running when the cursor gets this close to its edge
 let lastDodge = 0;
 
 function dodge(px, py) {
@@ -485,14 +484,6 @@ function dodge(px, py) {
   }
 }
 
-// run away as soon as the cursor gets close, not just when it touches
-document.addEventListener("mousemove", (e) => {
-  if (state.step !== 0 || noCount >= NO_TEXTS.length - 1) return;
-  const r = noBtn.getBoundingClientRect();
-  const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
-  const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
-  if (Math.hypot(dx, dy) < SCARE_DIST) dodge(e.clientX, e.clientY);
-});
 noBtn.addEventListener("mouseenter", (e) => dodge(e.clientX, e.clientY));
 noBtn.addEventListener("touchstart", (e) => {
   if (noCount < NO_TEXTS.length - 1) { e.preventDefault(); dodge(e.touches[0].clientX, e.touches[0].clientY); }
